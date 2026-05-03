@@ -6,10 +6,23 @@ IMAGE_TAG="${IMAGE_TAG:-local}"
 
 printf 'Checking %s:%s\n' "${IMAGE_NAME}" "${IMAGE_TAG}"
 
-docker run --rm --entrypoint /bin/sh "${IMAGE_NAME}:${IMAGE_TAG}" -lc '
-  test "$(id -u)" = "1000"
+DEFAULT_USER="$(docker image inspect "${IMAGE_NAME}:${IMAGE_TAG}" --format '{{.Config.User}}')"
+test "${DEFAULT_USER}" = "1000"
+
+MSYS_NO_PATHCONV=1 docker run --rm --user 0 --entrypoint=/bin/sh "${IMAGE_NAME}:${IMAGE_TAG}" -lc '
   test "$(update-crypto-policies --show)" = "LEGACY"
   ansible --version >/dev/null
+  ssh -G legacy-host > /tmp/ssh-config.txt 2>/dev/null
+  grep -Eq "^hostkeyalgorithms .*ssh-rsa" /tmp/ssh-config.txt
+  grep -Eq "^hostkeyalgorithms .*ssh-dss" /tmp/ssh-config.txt
+  grep -Eq "^pubkeyacceptedalgorithms .*ssh-rsa" /tmp/ssh-config.txt
+  grep -Eq "^pubkeyacceptedalgorithms .*ssh-dss" /tmp/ssh-config.txt
+  grep -Eq "^kexalgorithms .*diffie-hellman-group14-sha1" /tmp/ssh-config.txt
+  grep -Eq "^kexalgorithms .*diffie-hellman-group-exchange-sha1" /tmp/ssh-config.txt
+  grep -Eq "^kexalgorithms .*diffie-hellman-group1-sha1" /tmp/ssh-config.txt
+  grep -Eq "^ciphers .*aes128-cbc" /tmp/ssh-config.txt
+  grep -Eq "^macs .*hmac-sha1" /tmp/ssh-config.txt
+  grep -Eq "^requiredrsasize 1024$" /tmp/ssh-config.txt
 '
 
 printf 'Image check passed\n'

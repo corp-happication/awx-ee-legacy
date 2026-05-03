@@ -18,10 +18,10 @@ jobs:
         run: sh -n scripts/build-image.sh scripts/check-image.sh
 
       - name: Build image
-        run: ./scripts/build-image.sh
+        run: sh scripts/build-image.sh
 
       - name: Verify image
-        run: ./scripts/check-image.sh
+        run: sh scripts/check-image.sh
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
@@ -34,9 +34,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Compute GHCR image name
-        id: image
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Prepare GHCR image metadata
+        id: prep
+        shell: bash
+        run: |
+          image_name="ghcr.io/${GITHUB_REPOSITORY,,}"
+          image_tag="${GITHUB_REF_NAME}"
+          if [[ ! "${image_tag}" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Release tag '${image_tag}' is not a valid OCI image tag. Use only letters, numbers, dots, underscores, and dashes." >&2
+            exit 1
+          fi
+          echo "image_name=${image_name}" >> "${GITHUB_OUTPUT}"
+          echo "image_tag=${image_tag}" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -54,7 +63,7 @@ jobs:
           context: .
           file: Containerfile
           push: true
-          tags: ${{ steps.image.outputs.name }}:${{ github.ref_name }}
+          tags: ${{ steps.prep.outputs.image_name }}:${{ steps.prep.outputs.image_tag }}
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
