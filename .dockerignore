@@ -1,0 +1,6 @@
+.git
+docs/session
+*.log
+*.tar
+*.tar.gz
+*.tmp
