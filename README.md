@@ -1,27 +1,41 @@
 # AWX Legacy SSH Execution Environment
 
-This repository builds a dedicated AWX execution environment image for legacy customer hosts that still require old SSH algorithms.
+This repository builds a dedicated AWX execution environment image for legacy customer hosts that still require old SSH algorithms **and** older Python interpreters (e.g. Python 2.6 on RHEL 6).
 
-The repository stays intentionally small, but it now does two things inside the image instead of only one:
+The image does three things together:
 
+- pins Ansible to `2.9.27`, the last release that supports Python 2.6 on managed nodes
 - sets the container crypto policy to `LEGACY`
 - adds one OpenSSH client drop-in with older algorithms commonly needed by RHEL 6 era servers
 
 ## Why this repo exists
 
-Some customer servers are too old to work with the default crypto policy and default OpenSSH client behavior in the standard AWX execution environment.
+Some customer servers are too old to work with the default crypto policy, the default OpenSSH client behavior, and the Python interpreter assumed by a modern AWX execution environment.
 
-The goal is not to weaken the controller host or every execution environment. The goal is to build one separate image that your AWX team can register and use only for those old targets.
+The standard AWX EE ships ansible-core 2.12+, which refuses to run against managed nodes on Python < 2.7. RHEL 6 targets that still have only `python` 2.6.6 fail with:
+
+```
+ansible-core requires a minimum of Python2 version 2.7 or Python3 version 3.5.
+Current version: 2.6.6
+```
+
+The goal of this repo is not to weaken the controller host or every execution environment. The goal is one separate image that your AWX team can register and use only for those old targets.
+
+## Why Ansible 2.9
+
+Ansible 2.9.x is the last release line that supports Python 2.6 as a managed-node interpreter. Starting with the 2.10 / ansible-core 2.11 split, the minimum became Python 2.7 / 3.5. Since the customer host cannot be upgraded, the EE itself has to ride the older Ansible line. This EE is intentionally "ultra-legacy" — modern collections (`community.general`, `ansible.posix`, etc.) and ansible-core 2.10+ features (FQCN-only modules, newer plugin APIs) are **not** available here. Keep your standard EE for everything else.
 
 ## Image definition
 
-The image is defined in `Containerfile` and is still intentionally simple:
+The image is defined in `Containerfile`:
 
-1. start from `quay.io/ansible/awx-ee:24.6.1`
-2. switch to `root`
-3. copy one SSH client compatibility file into `/etc/ssh/ssh_config.d/`
-4. run `update-crypto-policies --set LEGACY`
-5. switch back to `USER 1000`
+1. start from `registry.access.redhat.com/ubi9/ubi:latest` (UBI9 — its OpenSSH 8.7p1 backport supports the `RequiredRSASize` directive; UBI8's OpenSSH 8.0 does not)
+2. install Python 3.9, OpenSSH client, `crypto-policies-scripts`, and supporting tools
+3. install `ansible==2.9.27`, `ansible-runner==2.3.6`, plus pinned `jinja2<3.1` / `MarkupSafe<2.1` (Ansible 2.9 is incompatible with Jinja2 3.1+)
+4. create the AWX runner user (UID 1000, GID 0) and `/runner` workdir
+5. copy the SSH client compatibility file into `/etc/ssh/ssh_config.d/`
+6. run `update-crypto-policies --set LEGACY`
+7. switch to `USER 1000`
 
 Together, the `LEGACY` crypto policy and the SSH compatibility drop-in enable older algorithms commonly needed by very old servers, including many RHEL 6 era SSH daemons:
 
@@ -97,6 +111,7 @@ That is all this repository is trying to solve.
 
 - This image is intentionally weaker than your standard EE, so keep it separate.
 - Use it only for legacy targets.
+- Modern collections and ansible-core 2.10+ features are not available in this EE — keep your standard EE for everything else.
 - Validate it against a real customer host before broad rollout.
 - If this image still is not enough for one special host, add host-specific SSH arguments in AWX instead of making this repository much larger again.
 
