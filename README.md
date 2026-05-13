@@ -29,8 +29,8 @@ Ansible 2.9.x is the last release line that supports Python 2.6 as a managed-nod
 
 The image is defined in `Containerfile`:
 
-1. start from `registry.access.redhat.com/ubi8/ubi:latest`
-2. install Python 3.8, OpenSSH client, `crypto-policies-scripts`, and supporting tools
+1. start from `registry.access.redhat.com/ubi9/ubi:latest` (UBI9 — its OpenSSH 8.7p1 backport supports the `RequiredRSASize` directive; UBI8's OpenSSH 8.0 does not)
+2. install Python 3.9, OpenSSH client, `crypto-policies-scripts`, and supporting tools
 3. install `ansible==2.9.27`, `ansible-runner==2.3.6`, plus pinned `jinja2<3.1` / `MarkupSafe<2.1` (Ansible 2.9 is incompatible with Jinja2 3.1+)
 4. create the AWX runner user (UID 1000, GID 0) and `/runner` workdir
 5. copy the SSH client compatibility file into `/etc/ssh/ssh_config.d/`

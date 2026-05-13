@@ -16,7 +16,7 @@ MSYS_NO_PATHCONV=1 docker run --rm --user 0 --entrypoint=/bin/sh "${IMAGE_NAME}:
   ansible --version
   echo "----- end ansible --version -----"
   ansible --version 2>/dev/null | head -n1 | grep -Eq "^ansible 2\.9\."
-  ssh -G legacy-host > /tmp/ssh-config.txt 2>/dev/null
+  ssh -G legacy-host > /tmp/ssh-config.txt
   echo "----- ssh -G legacy-host -----"
   cat /tmp/ssh-config.txt
   echo "----- end ssh -G legacy-host -----"

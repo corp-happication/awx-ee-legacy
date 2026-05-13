@@ -1,15 +1,13 @@
-FROM registry.access.redhat.com/ubi8/ubi:latest
+FROM registry.access.redhat.com/ubi9/ubi:latest
 
 USER root
 
-RUN dnf -y module enable python38 \
- && dnf -y install \
-      python38 python38-pip python38-devel \
+RUN dnf -y install \
+      python3 python3-pip python3-devel \
       openssh-clients sshpass git rsync \
       crypto-policies crypto-policies-scripts \
       gcc make \
  && dnf clean all \
- && alternatives --set python3 /usr/bin/python3.8 \
  && python3 -m pip install --no-cache-dir --upgrade "pip<24" "setuptools<60" wheel \
  && python3 -m pip install --no-cache-dir \
       "ansible==2.9.27" \
