@@ -10,10 +10,16 @@ DEFAULT_USER="$(docker image inspect "${IMAGE_NAME}:${IMAGE_TAG}" --format '{{.C
 test "${DEFAULT_USER}" = "1000"
 
 MSYS_NO_PATHCONV=1 docker run --rm --user 0 --entrypoint=/bin/sh "${IMAGE_NAME}:${IMAGE_TAG}" -lc '
+  set -eux
   test "$(update-crypto-policies --show)" = "LEGACY"
-  ansible --version >/dev/null
-  ansible --version | head -n1 | grep -Eq "^ansible 2\.9\."
+  echo "----- ansible --version -----"
+  ansible --version
+  echo "----- end ansible --version -----"
+  ansible --version 2>/dev/null | head -n1 | grep -Eq "^ansible 2\.9\."
   ssh -G legacy-host > /tmp/ssh-config.txt 2>/dev/null
+  echo "----- ssh -G legacy-host -----"
+  cat /tmp/ssh-config.txt
+  echo "----- end ssh -G legacy-host -----"
   grep -Eq "^hostkeyalgorithms .*ssh-rsa" /tmp/ssh-config.txt
   grep -Eq "^hostkeyalgorithms .*ssh-dss" /tmp/ssh-config.txt
   grep -Eq "^pubkeyacceptedalgorithms .*ssh-rsa" /tmp/ssh-config.txt
