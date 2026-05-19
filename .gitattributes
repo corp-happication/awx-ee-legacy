@@ -2,4 +2,6 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 *.md text eol=lf
+*.py text eol=lf
+*.cfg text eol=lf
 Containerfile text eol=lf

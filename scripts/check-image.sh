@@ -16,7 +16,9 @@ MSYS_NO_PATHCONV=1 docker run --rm --user 0 --entrypoint=/bin/sh "${IMAGE_NAME}:
   ansible --version
   echo "----- end ansible --version -----"
   ansible --version 2>/dev/null | head -n1 | grep -Eq "^ansible 2\.9\."
-  ssh -G legacy-host > /tmp/ssh-config.txt
+  python3 -c "from ansible.module_utils.six.moves import shlex_quote; import ansible.module_utils.six as sixmod; assert sixmod._BUNDLED_METADATA[\"version\"] == \"1.16.0\"; assert shlex_quote(\"a b\") == chr(39) + \"a b\" + chr(39); print(\"ansible.module_utils.six patch ok\")"
+  tr -d "\r" < /etc/ansible/ansible.cfg | grep -Eq "^interpreter_python *= *auto_silent$"
+  ssh -G legacy-host > /tmp/ssh-config.txt 2>/dev/null
   echo "----- ssh -G legacy-host -----"
   cat /tmp/ssh-config.txt
   echo "----- end ssh -G legacy-host -----"

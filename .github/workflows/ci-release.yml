@@ -23,6 +23,14 @@ jobs:
       - name: Verify image
         run: sh scripts/check-image.sh
 
+      - name: Verify vendored Ansible 2.9 six patch against Python 3.12
+        shell: bash
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/files/ansible/module_utils/six:/patched_six:ro" \
+            python:3.12-slim \
+            sh -lc 'pip install --no-cache-dir "ansible==2.9.27" >/tmp/pip.log 2>&1 && cp /patched_six/__init__.py /usr/local/lib/python3.12/site-packages/ansible/module_utils/six/__init__.py && python -c "from ansible.module_utils.six.moves import shlex_quote; print(shlex_quote(\"a b\"))"'
+
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: verify
